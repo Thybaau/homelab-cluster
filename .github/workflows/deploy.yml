@@ -29,9 +29,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Ansible 15 exige Python >= 3.13, plus récent que celui de l'image du runner
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
       - name: Setup Python environment
         run: |
-          # Utiliser Python3 déjà installé sur le runner
           python3 -m venv .venv
           source .venv/bin/activate
           pip install --upgrade pip
