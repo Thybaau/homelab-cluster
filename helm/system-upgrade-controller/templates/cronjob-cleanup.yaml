@@ -30,7 +30,7 @@ spec:
         spec:
           nodeName: {{ . }}
           restartPolicy: Never
-          serviceAccountName: system-upgrade
+          automountServiceAccountToken: false
           securityContext:
             runAsUser: 0
             runAsNonRoot: false
