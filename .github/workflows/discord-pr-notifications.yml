@@ -21,9 +21,12 @@ jobs:
 
       - name: Extract version info from PR title
         id: version
+        # Texte libre de la PR : passé par env pour ne jamais être interprété par le shell
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           set -euo pipefail
-          TITLE="${{ github.event.pull_request.title }}"
 
           # Pattern: "Update <package> to <version>" or "Update <package> to v<version>"
           # Also handles: "Update <package> digest to <sha>"
@@ -45,7 +48,6 @@ jobs:
           fi
 
           # Try to detect update type from labels
-          LABELS='${{ toJSON(github.event.pull_request.labels.*.name) }}'
           if echo "$LABELS" | grep -q "major-update"; then
             UPDATE_TYPE="⚠️ major"
           elif echo "$TITLE" | grep -qiE "digest"; then

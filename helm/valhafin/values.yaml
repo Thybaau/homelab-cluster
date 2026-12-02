@@ -126,9 +126,11 @@ frontend:
   terminationGracePeriodSeconds: 30
 
   # Security context au niveau du pod
-  # Note: nginx standard nécessite root pour bind port 80
+  # L'image tourne en UID 1000 ; le port 80 reste accessible sans capability
+  # (containerd/k3s fixe net.ipv4.ip_unprivileged_port_start=0)
   podSecurityContext:
-    runAsNonRoot: false
+    runAsNonRoot: true
+    runAsUser: 1000
     seccompProfile:
       type: RuntimeDefault
 
@@ -138,7 +140,6 @@ frontend:
     readOnlyRootFilesystem: true
     capabilities:
       drop: ["ALL"]
-      add: ["NET_BIND_SERVICE"]
 database:
   enabled: true
 
