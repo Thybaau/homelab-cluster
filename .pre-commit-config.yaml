@@ -44,9 +44,10 @@ repos:
 
   # === Ansible linting (5-15s) ===
   - repo: https://github.com/ansible/ansible-lint
-    rev: v25.2.1
+    rev: v26.11.1
     hooks:
       - id: ansible-lint
+        language_version: python3.15  # à garder aligné avec la version de .github/workflows/pre-commit.yml
         files: ^ansible/
         args: ['-c', '.ansible-lint']
 
