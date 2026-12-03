@@ -90,6 +90,8 @@ jobs:
           echo "✓ Ansible playbook completed successfully"
         env:
           ANSIBLE_HOST_KEY_CHECKING: "False"
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Verify cluster status
         run: |
