@@ -10,7 +10,7 @@ app:
   revisionHistoryLimit: 2
 
   image:
-    repository: cloudflare/cloudflared
+    repository: dhi.io/cloudflared
     tag: "2026.11.2"
     pullPolicy: IfNotPresent
 
