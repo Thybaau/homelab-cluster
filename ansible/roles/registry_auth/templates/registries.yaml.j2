@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+configs:
+  "{{ registry_auth_host }}":
+    auth:
+      username: {{ registry_auth_username | to_json }}
+      password: {{ registry_auth_token | to_json }}

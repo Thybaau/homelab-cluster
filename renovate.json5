@@ -40,6 +40,16 @@
     'renovate',
   ],
   dependencyDashboard: true,
+  // dhi.io exige une authentification, même en offre gratuite.
+  // Les secrets se déclarent dans l'interface Mend (developer.mend.io), pas dans ce dépôt.
+  hostRules: [
+    {
+      hostType: 'docker',
+      matchHost: 'dhi.io',
+      username: '{{ secrets.DOCKERHUB_USERNAME }}',
+      password: '{{ secrets.DOCKERHUB_TOKEN }}',
+    },
+  ],
   packageRules: [
     {
       description: 'Automerge patch updates pour les images Docker (apps)',

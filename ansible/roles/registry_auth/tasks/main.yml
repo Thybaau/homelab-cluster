@@ -1,0 +1,58 @@
+---
+# k3s ne lit registries.yaml qu'au démarrage : on redémarre le service si le fichier change.
+# Sans identifiants, le rôle ne touche à rien (un fichier existant est conservé).
+
+- name: Signaler l'absence d'identifiants
+  ansible.builtin.debug:
+    msg: "DOCKERHUB_USERNAME ou DOCKERHUB_TOKEN absent : authentification {{ registry_auth_host }} non configurée."
+  when: registry_auth_username | length == 0 or registry_auth_token | length == 0
+
+- name: Configurer l'authentification au registre
+  when:
+    - registry_auth_username | length > 0
+    - registry_auth_token | length > 0
+  block:
+    - name: Créer le répertoire de configuration k3s
+      ansible.builtin.file:
+        path: "{{ k3s_config_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Écrire registries.yaml
+      ansible.builtin.template:
+        src: registries.yaml.j2
+        dest: "{{ k3s_config_dir }}/registries.yaml"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      register: registry_auth_file
+
+    - name: Lister les services
+      ansible.builtin.service_facts:
+
+    # Sur une installation neuve, le service n'existe pas encore : il lira le fichier au premier démarrage
+    - name: Redémarrer k3s pour prendre en compte le fichier
+      ansible.builtin.systemd:
+        name: "{{ registry_auth_service }}"
+        state: restarted
+      when:
+        - registry_auth_file is changed
+        - registry_auth_service + '.service' in ansible_facts.services
+      vars:
+        registry_auth_service: >-
+          {{ k3s_service_name if inventory_hostname in groups['k3s_master'] else k3s_agent_service_name }}
+      register: registry_auth_restart
+
+    - name: Attendre que le nœud soit Ready
+      ansible.builtin.command: >-
+        k3s kubectl wait --for=condition=Ready node/{{ inventory_hostname }} --timeout={{ node_ready_timeout }}s
+      delegate_to: "{{ groups['k3s_master'][0] }}"
+      register: registry_auth_ready
+      until: registry_auth_ready.rc == 0
+      retries: 6
+      delay: "{{ retry_delay }}"
+      changed_when: false
+      when: registry_auth_restart is changed
