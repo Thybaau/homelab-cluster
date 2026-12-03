@@ -228,7 +228,7 @@ Exécute le playbook Ansible complet sur le cluster.
 Étapes :
 1. Setup Python venv + installation des dépendances (`requirements-python.txt`)
 2. Installation des collections Ansible (`requirements.txt`)
-3. Configuration de la clé SSH (secret `K3S_SSH_PRIVATE_KEY`)
+3. Configuration de la clé SSH (secret `K3S_SSH_PRIVATE_KEY`) ; les secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` sont transmis au playbook pour l'accès à `dhi.io`
 4. Test de connectivité SSH vers tous les nœuds (`ansible ping`)
 5. Exécution du playbook (`ansible-playbook -i inventory.ini playbook.yml`)
 6. Vérification du cluster (nœuds + pods système)
@@ -267,6 +267,7 @@ Voir le dossier [`docs/`](docs/) pour la documentation détaillée :
 - [Mises à jour automatiques](docs/automatic-updates.md) — Renovate, System Upgrade Controller, Kured, CI/CD Ansible
 - [Guide Helmfile](docs/helmfile-upgrade.md) — Mise à jour de Helmfile
 - [Sealed Secrets Valhafin](docs/valhafin-sealed-secrets.md) — Gestion des secrets Valhafin
+- [Docker Hardened Images](docs/docker-hardened-images.md) — Authentification à `dhi.io` et migration des images
 - Documentation par application dans `docs/<app>/`
 
 ## Licence

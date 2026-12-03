@@ -13,7 +13,7 @@ Cloudflared établit un tunnel sortant vers le réseau Cloudflare. Les requêtes
 | Chart | Local (`helm/cloudflare/`) |
 | Namespace | `networking` |
 | Sync wave | 3 |
-| Image | `cloudflare/cloudflared:latest` |
+| Image | `dhi.io/cloudflared` ([Docker Hardened Images](../docker-hardened-images.md)), tag dans `values.yaml` |
 | Réplicas | 1 |
 
 ## Ressources
