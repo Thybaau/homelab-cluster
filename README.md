@@ -3,18 +3,18 @@
 [![Deploy k3s Cluster](https://github.com/Thybaau/homelab-cluster/actions/workflows/deploy.yml/badge.svg)](https://github.com/Thybaau/homelab-cluster/actions/workflows/deploy.yml)
 [![Security Audit](https://github.com/Thybaau/homelab-cluster/actions/workflows/security-audit.yml/badge.svg)](https://github.com/Thybaau/homelab-cluster/actions/workflows/security-audit.yml)
 
-![k3s](https://img.shields.io/badge/k3s-v1.36.2-blue?logo=k3s&logoColor=white)
+![k3s](https://img.shields.io/badge/k3s-v1.37.3-blue?logo=k3s&logoColor=white)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-24.04-E95420?logo=ubuntu&logoColor=white)
-![Ansible](https://img.shields.io/badge/Ansible-8.x-EE0000?logo=ansible&logoColor=white)
-![Helm](https://img.shields.io/badge/Helm-v4.2.2-0F1689?logo=helm&logoColor=white)
-![Helmfile](https://img.shields.io/badge/Helmfile-v1.6.0-0F1689?logo=helm&logoColor=white)
-![ArgoCD](https://img.shields.io/badge/ArgoCD-v3.4.4-EF7B4D?logo=argo&logoColor=white)
-![Prometheus](https://img.shields.io/badge/Prometheus-v3.12.0-E6522C?logo=prometheus&logoColor=white)
-![Grafana](https://img.shields.io/badge/Grafana-13.1.0-F46800?logo=grafana&logoColor=white)
-![Loki](https://img.shields.io/badge/Loki-3.7.3-F46800?logo=grafana&logoColor=white)
-![MetalLB](https://img.shields.io/badge/MetalLB-0.16.1-blue)
-![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-2.19.0-326CE5?logo=kubernetes&logoColor=white)
-![Kured](https://img.shields.io/badge/Kured-6.0.0-blue)
+![Ansible](https://img.shields.io/badge/Ansible-15.x-EE0000?logo=ansible&logoColor=white)
+![Helm](https://img.shields.io/badge/Helm-v4.3.2-0F1689?logo=helm&logoColor=white)
+![Helmfile](https://img.shields.io/badge/Helmfile-v1.8.6-0F1689?logo=helm&logoColor=white)
+![ArgoCD](https://img.shields.io/badge/ArgoCD-v3.6.4-EF7B4D?logo=argo&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-v3.16.0-E6522C?logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?logo=grafana&logoColor=white)
+![Loki](https://img.shields.io/badge/Loki-3.7.10-F46800?logo=grafana&logoColor=white)
+![MetalLB](https://img.shields.io/badge/MetalLB-0.16.2-blue)
+![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-2.22.0-326CE5?logo=kubernetes&logoColor=white)
+![Kured](https://img.shields.io/badge/Kured-6.1.0-blue)
 
 Déploiement automatisé d'un cluster k3s sur des VMs Ubuntu 24.04 hébergées sur Proxmox, avec orchestration Ansible, gestion GitOps via ArgoCD, et services d'infrastructure déployés par Helm.
 
@@ -94,6 +94,13 @@ Ce projet gère l'intégralité du cycle de vie d'un cluster Kubernetes k3s :
 | postgres-exporter | `monitoring` | 4 | Chart prometheus-community v7.5.2 | Métriques PostgreSQL |
 | [AdGuard Home](docs/adguard-home/) | `networking` | 5 | Chart gabe565 v0.3.25 | DNS local + ad-blocking |
 | [Home Assistant](docs/home-assistant/) | `home-assistant` | 5 | Chart pajikos v0.3.66 | Domotique et automation |
+| ArgoCD config | `argocd` | 0 | Chart local | SealedSecret des notifications ArgoCD |
+| Reloader | `reloader` | 0 | Chart stakater | Redémarre les workloads quand un Secret ou ConfigMap change |
+| [Hermes Dashboard](docs/hermes-dashboard/) | `hermes` | 1 | Chart local | Expose le dashboard de la VM JAROD |
+| [JAROD RBAC](docs/jarod-rbac/) | `kube-system` | 1 | Chart local | ServiceAccount et droits de l'agent JAROD |
+| disk-usage-exporter | `monitoring` | 4 | Chart local | Taille des répertoires sur les nœuds |
+| Mosquitto | `home-assistant` | 5 | Chart local | Broker MQTT ([README](helm/mosquitto/README.md)) |
+| [Zigbee2MQTT](docs/zigbee2mqtt/) | `home-assistant` | 6 | Chart zigbee2mqtt | Passerelle Zigbee vers MQTT |
 
 ## Structure du projet
 
@@ -107,12 +114,20 @@ Ce projet gère l'intégralité du cycle de vie d'un cluster Kubernetes k3s :
 │   └── roles/                  # Rôles Ansible
 │       ├── prepare_nodes/      # Préparation système (paquets, firewall, sysctl)
 │       ├── k3s_master/         # Installation k3s server
+│       ├── registry_auth/      # Authentification des nœuds auprès de dhi.io
 │       ├── k3s_workers/        # Jonction des workers au cluster
 │       ├── gitops_tools/       # kubectl, helm, helmfile sur le master
 │       └── verify_cluster/     # Vérification post-déploiement
 ├── argocd-apps/                # Manifests ArgoCD Application
 │   ├── adguard-home-app.yml    # DNS + ad-blocking
 │   ├── alloy-app.yml           # Collecteur de logs DaemonSet
+│   ├── argocd-config-app.yml   # Secret des notifications ArgoCD
+│   ├── disk-usage-exporter-app.yml # Taille des répertoires
+│   ├── hermes-dashboard-app.yml # Dashboard JAROD
+│   ├── jarod-rbac-app.yml      # Droits de l'agent JAROD
+│   ├── mosquitto-app.yml       # Broker MQTT
+│   ├── reloader-app.yml        # Redémarrage sur changement de config
+│   ├── zigbee2mqtt-app.yml     # Passerelle Zigbee
 │   ├── blackbox-exporter-app.yml # Probes HTTP services
 │   ├── cloudflare-app.yml      # Cloudflare Tunnel
 │   ├── home-assistant-app.yml  # Domotique et automation
@@ -128,6 +143,13 @@ Ce projet gère l'intégralité du cycle de vie d'un cluster Kubernetes k3s :
 │   └── valhafin-app.yml        # Application financière
 ├── helm/                       # Charts Helm custom
 │   ├── alloy/                  # Collecteur de logs (pipeline River, DaemonSet)
+│   ├── argocd-config/          # SealedSecret des notifications ArgoCD
+│   ├── disk-usage-exporter/    # DaemonSet + ServiceMonitor
+│   ├── hermes-dashboard/       # Service et ingress vers la VM JAROD
+│   ├── jarod-rbac/             # ServiceAccount, ClusterRole, token
+│   ├── mosquitto/              # Broker MQTT
+│   ├── reloader/               # Values du chart stakater
+│   ├── zigbee2mqtt/            # Values du chart officiel
 │   ├── blackbox-exporter/      # Probes HTTP (valhafin, homepage)
 │   ├── cloudflare/             # Cloudflared tunnel
 │   ├── home-assistant/         # Domotique (Home Assistant)
@@ -181,7 +203,7 @@ export KUBECONFIG=~/.kube/k3s-config
 - Traefik (Ingress) : `192.168.0.151`
 - AdGuard DNS : `192.168.0.152`
 - Domaines locaux : `*.home` (via AdGuard DNS rewrites)
-- Domaines publics : `*.caremelle.org` (via Cloudflare Tunnel)
+- Domaines publics et locaux : `*.caremelle.org` (via Cloudflare Tunnel pour public ou AdGuard DNS rewrites pour du local)
 - NetworkPolicies : default-deny ingress sur `valhafin`, `homepage`, `networking` (voir [architecture](docs/architecture.md#sécurité-réseau-networkpolicies))
 
 ## Observabilité
@@ -258,6 +280,14 @@ Scanne le repository à la recherche de secrets en dur.
 - Vérification que les credentials utilisent des variables (`{{ ... }}`)
 
 Runner : **ubuntu-latest**. Le rapport d'audit est uploadé en artifact (rétention 90 jours). Le workflow échoue si des violations sont détectées.
+
+### Autres workflows
+
+| Workflow | Déclencheur | Rôle |
+|---|---|---|
+| `pre-commit.yml` | PR, push sur `main` et `develop` | Hooks pre-commit |
+| `validate-helm.yml` | PR (si `helm/`, `argocd-apps/` ou `helmfile.yaml` changent) | Validation des charts et manifests |
+| `discord-pr-notifications.yml` | PR Renovate ouverte, fermée ou réouverte | Notification Discord |
 
 ## Documentation
 

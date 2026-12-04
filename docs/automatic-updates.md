@@ -55,6 +55,7 @@ Ce document décrit le système complet de mise à jour automatique du cluster h
 | CLI tools | `ansible/group_vars/all.yml` | `custom.regex` | kubectl, helm, helmfile |
 | GitHub Actions | `.github/workflows/*.yml` | `github-actions` | actions/checkout, etc. |
 | Python deps | `requirements-python.txt` | `pip_requirements` | ansible, kubernetes SDK |
+| Hooks pre-commit | `.pre-commit-config.yaml` | `pre-commit` | gitleaks, ansible-lint, shellcheck |
 
 #### Custom manager pour les CLI tools
 
@@ -82,6 +83,8 @@ Le custom manager extrait ces versions via regex et les compare aux releases Git
 | **Composants sensibles** (sealed-secrets, metallb, traefik-tls) | ❌ Review manuelle | 14 jours | — |
 | **PostgreSQL major** | 🚫 Désactivé | — | — |
 | **Valhafin (images privées)** | ❌ Review manuelle | — | — |
+
+Les hooks pre-commit suivent les mêmes délais : patch automergé après 3 jours, minor le week-end après 7 jours.
 
 *Heures creuses = après 20h en semaine, avant 8h en semaine, tout le week-end.
 

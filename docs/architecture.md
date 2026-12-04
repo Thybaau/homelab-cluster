@@ -63,6 +63,16 @@ root-app.yml
     └── argocd-apps/
          ├── traefik-tls-app.yml          (sync-wave: -2)
          ├── metallb-app.yml              (sync-wave: 0)
+         ├── argocd-config-app.yml        (sync-wave: 0)
+         ├── kured-app.yml                (sync-wave: 0)
+         ├── reloader-app.yml             (sync-wave: 0)
+         ├── system-upgrade-controller-app.yml (sync-wave: 0)
+         ├── hermes-dashboard-app.yml     (sync-wave: 1)
+         ├── jarod-rbac-app.yml           (sync-wave: 1)
+         ├── disk-usage-exporter-app.yml  (sync-wave: 4)
+         ├── home-assistant-app.yml       (sync-wave: 5)
+         ├── mosquitto-app.yml            (sync-wave: 5)
+         ├── zigbee2mqtt-app.yml          (sync-wave: 6)
          ├── sealed-secrets-app.yml       (sync-wave: 0)
          ├── homepage-app.yml             (sync-wave: 1)
          ├── prometheus-stack-app.yml     (sync-wave: 1)
@@ -108,6 +118,10 @@ Internet
     │ homepage.caremelle.org → homepage │
     │ grafana.caremelle.org  → grafana  │
     │ adguard.caremelle.org  → adguard  │
+    │ argocd.caremelle.org   → argocd   │
+    │ ha.caremelle.org       → home-assistant │
+    │ z2m.caremelle.org      → zigbee2mqtt │
+    │ hermes.caremelle.org   → VM JAROD :9119 │
     └───────────────────────────────┘
 
 ┌──────────────────┐
@@ -154,6 +168,8 @@ Les namespaces gérés par les charts custom appliquent une politique **default-
 | `valhafin` | ✅ Ingress | Traefik → backend:8080, Traefik → frontend:80, backend → database:5432, monitoring → backend:8080 (probes), monitoring → database:5432 (postgres-exporter) |
 | `homepage` | ✅ Ingress | Traefik → homepage:3000, monitoring → homepage:3000 (probes) |
 | `networking` | ✅ Ingress | Prometheus → cloudflared:2000 (métriques), monitoring → cloudflared:2000 (probes) |
+
+Le broker Mosquitto (namespace `home-assistant`) a aussi une NetworkPolicy, `mosquitto-allow-clients` : voir [networkpolicy-hostnetwork](mosquitto/networkpolicy-hostnetwork.md).
 
 ### Namespaces non couverts
 
@@ -233,6 +249,11 @@ Secrets gérés :
 - `cloudflare-tunnel-token` — token du tunnel Cloudflare
 - `homepage-proxmox` / `homepage-argocd` — credentials widgets Homepage
 - `traefik-tls-cert` — certificat wildcard Cloudflare Origin CA (`*.caremelle.org`)
+- `argocd-notifications-secret` — webhook des notifications ArgoCD
+- `kured-discord-webhook` — notifications Kured
+- `mosquitto-auth` — mots de passe MQTT
+- `zigbee2mqtt-secret` — identifiants MQTT, clé réseau Zigbee, token de l'interface
+- `homepage-cloudflare`, `homepage-grafana`, `homepage-homeassistant`, `homepage-tailscale` — widgets Homepage
 
 ## Monitoring
 
@@ -336,6 +357,7 @@ Mécanisme de provisionnement :
 - **postgres-exporter** : métriques PostgreSQL via `valhafin-database.valhafin.svc:5432` (connexions, taille base, requêtes)
 - **PodMonitor Traefik** : scraping des métriques Traefik (requêtes, latence, codes réponse) sur le port 9100
 - ServiceMonitors avec label `release: monitoring-stack` pour la découverte Prometheus
+- **disk-usage-exporter** (DaemonSet) : taille des PVC, de `/var/log` et des données k3s, collectée toutes les 5 min
 
 ## CI/CD
 
@@ -350,6 +372,13 @@ Push / PR sur main
 ```
 
 Le workflow de déploiement utilise un runner self-hosted (accès réseau local requis). L'audit de sécurité tourne aussi en planifié chaque lundi à 2h.
+
+## Maintenance automatique des nœuds
+
+- **Nettoyage k3s** : un CronJob `k3s-data-cleanup-<nœud>` (namespace `system-upgrade`) supprime les répertoires de `/var/lib/rancher/k3s/data` qui ne sont ni `current` ni `previous`.
+- **Registre `dhi.io`** : le rôle Ansible `registry_auth` écrit `registries.yaml` sur les nœuds. Voir [Docker Hardened Images](docker-hardened-images.md).
+- **Contournement temporaire `gateway-api-crd`** : le rôle `k3s_master` dépose un `HelmChartConfig` pour contourner un bug de k3s `v1.37.3+k3s1` ([helm-controller#367](https://github.com/k3s-io/helm-controller/issues/367)). À retirer quand k3s sera corrigé, y compris le fichier `gateway-api-crd-config.yaml` sur le master.
+- **Reloader** : redémarre les workloads dont un Secret ou ConfigMap change (hors `kube-system` et `argocd`). Exclusion par l'annotation `reloader.stakater.com/auto: "false"`.
 
 ## Versions des composants
 
