@@ -1,13 +1,17 @@
 # Gitleaks configuration for homelab-cluster
-# Extends default rules with allowlists to reduce false positives
+# Règles par défaut + allowlist contre les faux positifs
 
 title = "homelab-cluster gitleaks config"
 
+[extend]
+useDefault = true
+
+# Forme [allowlist] (singulier) : seule comprise par toutes les versions utilisées
 [allowlist]
 description = "Allowlist pour homelab-cluster"
 
-# Fichiers chiffrés Ansible Vault — contiennent $ANSIBLE_VAULT;1.1;AES256
-regexTarget = "match"
+# L'exception porte sur le secret capturé seul, pas sur la ligne entière
+regexTarget = "secret"
 
 paths = [
   '''docs/.*\.md''',
@@ -16,18 +20,7 @@ paths = [
   '''.*\.sample$''',
 ]
 
-# Patterns permettant d'ignorer les valeurs chiffrées
+# Chiffré SealedSecret : illisible sans la clé privée du contrôleur
 regexes = [
-  '''\$ANSIBLE_VAULT;[0-9]+\.[0-9]+;AES256''',
-  '''ENC\[AES256_GCM,.*\]''',
+  '''^Ag[A-Za-z0-9+/=]{100,}$''',
 ]
-
-# Ignorer les fichiers spécifiques liés au chiffrement SOPS
-[[rules]]
-id = "sops-encrypted-values"
-description = "Ignore SOPS encrypted values"
-regex = '''ENC\[AES256_GCM,data:.+,iv:.+,tag:.+,type:.*\]'''
-
-[rules.allowlist]
-regexTarget = "match"
-regexes = ['''ENC\[AES256_GCM,data:.+,iv:.+,tag:.+,type:.*\]''']

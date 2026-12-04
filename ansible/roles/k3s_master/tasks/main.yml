@@ -122,6 +122,28 @@
     group: root
     mode: '0644'
 
+# TEMPORAIRE : contournement d'un bug de k3s v1.37.3+k3s1 (klipper-helm passe
+# --force-conflicts avec --server-side=false, le Job gateway-api-crd boucle).
+# https://github.com/k3s-io/helm-controller/issues/367
+# Correctif attendu : https://github.com/k3s-io/klipper-helm/pull/151
+# failurePolicy doit rester explicite : sinon "reinstall", qui supprimerait les CRD.
+# À retirer une fois k3s corrigé (supprimer aussi le fichier sur le master).
+- name: Deploy gateway-api-crd HelmChartConfig (workaround forceConflicts)
+  ansible.builtin.copy:
+    content: |
+      apiVersion: helm.cattle.io/v1
+      kind: HelmChartConfig
+      metadata:
+        name: gateway-api-crd
+        namespace: kube-system
+      spec:
+        forceConflicts: false
+        failurePolicy: retry
+    dest: "{{ k3s_data_dir }}/server/manifests/gateway-api-crd-config.yaml"
+    owner: root
+    group: root
+    mode: '0644'
+
 - name: Wait for k3s token file to be created
   ansible.builtin.wait_for:
     path: "{{ k3s_token_file }}"

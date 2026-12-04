@@ -2,6 +2,8 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
     'config:recommended',
+    // Suit les `rev` de .pre-commit-config.yaml (désactivé par défaut)
+    ':enablePreCommit',
   ],
   customManagers: [
     {
@@ -13,6 +15,15 @@
         '#\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)\\n[\\w_]+:\\s*(?<currentValue>v[^\\s]+)',
       ],
       versioningTemplate: 'semver',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/helm/home-assistant/values\\.yaml$/',
+      ],
+      matchStrings: [
+        '#\\s*renovate:\\s*datasource=(?<datasource>[^\\s]+)\\s+depName=(?<depName>[^\\s]+)\\n\\s*HACS_VERSION="(?<currentValue>[^"]+)"',
+      ],
     },
   ],
   argocd: {
@@ -31,6 +42,16 @@
     'renovate',
   ],
   dependencyDashboard: true,
+  // dhi.io exige une authentification, même en offre gratuite.
+  // Les secrets se déclarent dans l'interface Mend (developer.mend.io), pas dans ce dépôt.
+  hostRules: [
+    {
+      hostType: 'docker',
+      matchHost: 'dhi.io',
+      username: '{{ secrets.DOCKERHUB_USERNAME }}',
+      password: '{{ secrets.DOCKERHUB_TOKEN }}',
+    },
+  ],
   packageRules: [
     {
       description: 'Automerge patch updates pour les images Docker (apps)',
@@ -243,6 +264,20 @@
       automerge: true,
       automergeType: 'pr',
       minimumReleaseAge: '3 days',
+    },
+    {
+      description: 'Zigbee2MQTT - review manuelle (un redémarrage coupe temporairement le réseau Zigbee)',
+      matchManagers: [
+        'argocd',
+      ],
+      matchPackageNames: [
+        'zigbee2mqtt',
+      ],
+      automerge: false,
+      labels: [
+        'renovate',
+        'review-needed',
+      ],
     },
   ],
 }

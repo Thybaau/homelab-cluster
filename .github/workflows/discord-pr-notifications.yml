@@ -1,8 +1,10 @@
 ---
 name: Discord PR Notifications
 
+# pull_request_target est bloqué par défaut sur les dépôts publics.
+# Les PR de forks n'ont pas accès aux secrets : elles sont ignorées.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, closed, reopened]
 
 permissions:
@@ -11,19 +13,24 @@ permissions:
 jobs:
   notify-renovate:
     name: notify-renovate
-    if: github.event.pull_request.user.login == 'renovate[bot]'
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'renovate[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@05e31511f85b41b11d1cf0ef85d0992719546e2c # v2.21.0
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
 
       - name: Extract version info from PR title
         id: version
+        # Texte libre de la PR : passé par env pour ne jamais être interprété par le shell
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           set -euo pipefail
-          TITLE="${{ github.event.pull_request.title }}"
 
           # Pattern: "Update <package> to <version>" or "Update <package> to v<version>"
           # Also handles: "Update <package> digest to <sha>"
@@ -45,7 +52,6 @@ jobs:
           fi
 
           # Try to detect update type from labels
-          LABELS='${{ toJSON(github.event.pull_request.labels.*.name) }}'
           if echo "$LABELS" | grep -q "major-update"; then
             UPDATE_TYPE="⚠️ major"
           elif echo "$TITLE" | grep -qiE "digest"; then
@@ -109,11 +115,13 @@ jobs:
 
   notify-dev:
     name: notify-dev
-    if: github.event.pull_request.user.login != 'renovate[bot]'
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'renovate[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@05e31511f85b41b11d1cf0ef85d0992719546e2c # v2.21.0
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: audit
 

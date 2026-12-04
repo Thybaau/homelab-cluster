@@ -1,0 +1,45 @@
+---
+# Mosquitto - broker MQTT (Zigbee2MQTT <-> Home Assistant)
+# Namespace : home-assistant (commun avec HA et Zigbee2MQTT)
+
+namespace: home-assistant
+
+image:
+  repository: eclipse-mosquitto
+  tag: 2.0.23
+  pullPolicy: IfNotPresent
+
+# Persistance (messages retained, état des abonnements)
+persistence:
+  size: 1Gi
+  storageClass: local-path
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+# Secret scellé contenant le fichier `passwd` (mots de passe hachés).
+# Utilisateurs : zigbee2mqtt, homeassistant
+# Régénération : voir helm/mosquitto/README.md
+sealedSecret:
+  name: mosquitto-auth
+  encryptedData:
+    passwd: AgB7JM3d7ZTbHG3wCmiPXvLlrFlKoHWd/tuSSriut8MtuLn9zgSZWlDnqS9DHkKpjGwcoWmHwFHlrxzVP0VNtVbfUAFYQQF5BRn4842uaflYa6CjzMxw07fXqnyz4T5Ue2TjtFBF3118mCdjuUC8R5bjZ4uwI6dHquO+nLzjmmc7Z/COs1rOGoCa9yYQsFprSMDyfdrbr0F+hIMCjRrc29XCBkqOt7ISyfjMe1CExa6+I8rflmgcmhCMoC0pKf1tsgpFfJdbII0jlpBM+RSxy6LrZbktHM6cJ3dsxLrBgM7x9AItRRD7HGWr/vsuqplRtgq5ePeoxk+J5oVmIOcEL8s1Rvb6l+amVMdCFUATmIwMYJ7Onj2mbEZ1p+14tx5BnI45z69VmQQ5+tNKO1XBWWY1S7dmad2nQcWfezHxpYWB6M9Tx3qBllSvty+H4WGuQM81Gltn+TsWTOsQJzrQVayTnFvKAwOvzusgYh2stqYvkUsGwqNmyWczK6HHEuDlN/Xf7wKnvWjJ3O7h2hFr65AIK3tli3y+v0ZU7k3HMe9yuhL1rP1HpmN//dqw0XHzZlWl68c09YM1BGATV1nBayhbedF2TP1TOTlsp2pIocsQZPHH/ZXHPhRZZRZ6cUeTi8msTcMEl7mYKemCmmiV3pGdjxu1UyDgnFZ+ACZBVCXd3Rk2zFxB8MuA85pyGvpiiKLkZy7rQkY6//7SmjOSvIJFvk5+4SK8Xj6KOKWzzbGwxzUCqXyPAFQygvmwH7AKwQz93jbNUNDFY6H1UfWKlG6XWWg41gu8/AEiFctfrcKzzkwR053gBcJnkzEIgyeAks0mYHDh0PX4IL9WIQB6aJksrfi1o6JGaecr090KR0tl790T2dmleq0veYChHgpFspi8UK8U7gC7ljWCEiiFDJB5DdNgcBXVmg3Kn+trp2ULzTAkt595zOuA6DoqYilOOtU8SX7142PkqkikwdFFXEjzQN8wUOTnmVwh+XT+8pTi3QhC5YCja7bQ5MEJyMLM1JFu3s+fbjb2J1OvNsU=
+
+# Sources autorisées à joindre le broker sur 1883, en plus des pods du namespace.
+# Home Assistant tourne en hostNetwork : son trafic arrive avec l'IP du nœud.
+networkPolicy:
+  allowedNodeIPs:
+    # IPs LAN des nœuds
+    - 192.168.0.102/32
+    - 192.168.0.103/32
+    # Interface flannel.1 de chaque nœud (podCIDR .0) : source vue par le broker
+    # quand un pod hostNetwork (HA sur le worker) joint un pod d'un autre nœud
+    - 10.42.0.0/32
+    - 10.42.1.0/32
+    # Passerelle cni0 de chaque nœud (podCIDR .1) : trafic hostNetwork du même nœud
+    - 10.42.0.1/32
+    - 10.42.1.1/32

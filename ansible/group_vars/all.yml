@@ -6,16 +6,16 @@
 # Cela garantit que Ansible et SUC installent/ciblent toujours la même version.
 k3s_channel: stable
 # renovate: datasource=github-releases depName=kubernetes/kubernetes
-kubectl_version: v1.36.4
+kubectl_version: v1.37.3
 # renovate: datasource=github-releases depName=helm/helm
-helm_version: v4.2.4
+helm_version: v4.3.2
 # renovate: datasource=github-releases depName=helmfile/helmfile
-helmfile_version: v1.7.4
+helmfile_version: v1.8.6
 
 # Network Configuration
-k3s_master_ip: 192.168.1.102
+k3s_master_ip: 192.168.0.102
 k3s_api_port: 6443
-traefik_metallb_ip: 192.168.1.151
+traefik_metallb_ip: 192.168.0.151
 
 # Paths
 k3s_config_dir: /etc/rancher/k3s

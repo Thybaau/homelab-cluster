@@ -29,9 +29,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Ansible 15 exige Python >= 3.13, plus récent que celui de l'image du runner
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
       - name: Setup Python environment
         run: |
-          # Utiliser Python3 déjà installé sur le runner
           python3 -m venv .venv
           source .venv/bin/activate
           pip install --upgrade pip
@@ -54,7 +59,7 @@ jobs:
 
           # Add SSH config for k3s hosts
           cat >> ~/.ssh/config <<EOF
-          Host 192.168.1.* k3s-*
+          Host 192.168.0.* k3s-*
             User k3s
             IdentityFile ~/.ssh/k3s_deploy_key
             StrictHostKeyChecking no
@@ -85,6 +90,8 @@ jobs:
           echo "✓ Ansible playbook completed successfully"
         env:
           ANSIBLE_HOST_KEY_CHECKING: "False"
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Verify cluster status
         run: |
@@ -116,13 +123,13 @@ jobs:
           echo ""
           echo "📥 Pour récupérer le kubeconfig depuis votre machine locale:"
           echo ""
-          echo "   ssh k3s@192.168.1.102 \"sudo cat /etc/rancher/k3s/k3s.yaml\" | \\"
-          echo "     sed 's/127.0.0.1/192.168.1.102/g' > ~/.kube/k3s-config"
+          echo "   ssh k3s@192.168.0.102 \"sudo cat /etc/rancher/k3s/k3s.yaml\" | \\"
+          echo "     sed 's/127.0.0.1/192.168.0.102/g' > ~/.kube/k3s-config"
           echo "   chmod 600 ~/.kube/k3s-config"
           echo ""
           echo "📥 Pour récupérer le token (si besoin d'ajouter des workers):"
           echo ""
-          echo "   ssh k3s@192.168.1.102 \"sudo cat /var/lib/rancher/k3s/server/node-token\""
+          echo "   ssh k3s@192.168.0.102 \"sudo cat /var/lib/rancher/k3s/server/node-token\""
           echo ""
           echo "🚀 Pour utiliser le cluster:"
           echo ""

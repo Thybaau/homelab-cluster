@@ -1,0 +1,6 @@
+---
+# Authentification des nœuds k3s auprès de dhi.io (Docker Hardened Images)
+# Identifiants fournis par l'environnement (GitHub Secrets en CI), jamais en clair dans Git.
+registry_auth_host: dhi.io
+registry_auth_username: "{{ lookup('ansible.builtin.env', 'DOCKERHUB_USERNAME') }}"
+registry_auth_token: "{{ lookup('ansible.builtin.env', 'DOCKERHUB_TOKEN') }}"

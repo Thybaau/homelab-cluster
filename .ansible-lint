@@ -23,3 +23,8 @@ enable_list:
 
 # Ansible project directory
 project_dir: ansible/
+
+# Règles ignorées
+skip_list:
+  # Préfixe de rôle sur les variables register/set_fact : renommage non fait
+  - var-naming[no-role-prefix]

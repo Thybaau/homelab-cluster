@@ -1,9 +1,9 @@
 # Python Requirements for k3s Ansible Deployment
 # Install with: pip install -r requirements-python.txt
 
-# Ansible core
-ansible>=14.3.1,<14.4.0
-ansible-core>=2.21.0,<2.22.0
+# Ansible (ansible-core est tiré par le paquet "ansible" : ne pas le surcharger).
+# La version de Python utilisée en CI est fixée dans .github/workflows/deploy.yml
+ansible>=15.0.0,<15.1.0
 
 # Kubernetes Python client (for kubernetes.core collection)
 kubernetes>=27.0.0

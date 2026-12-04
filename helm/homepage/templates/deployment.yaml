@@ -10,6 +10,7 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
+  revisionHistoryLimit: {{ .Values.app.revisionHistoryLimit | default 2 }}
   replicas: {{ .Values.app.replicaCount }}
   strategy:
     type: {{ .Values.app.strategy.type }}
@@ -140,6 +141,12 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /app/config
+        {{- if .Values.config.background.enabled }}
+        - name: background
+          mountPath: /app/public/images/{{ .Values.config.background.file }}
+          subPath: {{ .Values.config.background.file }}
+          readOnly: true
+        {{- end }}
       volumes:
       - name: config
         {{- if .Values.persistence.enabled }}
@@ -151,3 +158,8 @@ spec:
         configMap:
           name: {{ include "homepage.fullname" . }}-config
         {{- end }}
+      {{- if .Values.config.background.enabled }}
+      - name: background
+        configMap:
+          name: {{ include "homepage.fullname" . }}-background
+      {{- end }}
