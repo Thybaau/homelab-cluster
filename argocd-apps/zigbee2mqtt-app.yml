@@ -16,7 +16,7 @@ spec:
   project: default
   sources:
     - repoURL: https://charts.zigbee2mqtt.io
-      targetRevision: "2.14.3"
+      targetRevision: "2.14.4"
       chart: zigbee2mqtt
       helm:
         valueFiles:
