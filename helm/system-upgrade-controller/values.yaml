@@ -7,8 +7,8 @@ controller:
     pullPolicy: IfNotPresent
 
   kubectlImage:
-    repository: rancher/kubectl
-    tag: "v1.36.2"
+    repository: dhi.io/kubectl
+    tag: "1.37.4-debian13"
 
   resources:
     requests:

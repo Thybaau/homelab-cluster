@@ -193,8 +193,6 @@
         'helm/prometheus-stack/**',
         'helm/loki/**',
         'helm/alloy/**',
-        'helm/blackbox-exporter/**',
-        'helm/postgres-exporter/**',
       ],
       groupName: 'monitoring-stack',
     },
@@ -204,10 +202,46 @@
         'argocd-apps/prometheus-stack-app.yml',
         'argocd-apps/loki-app.yml',
         'argocd-apps/alloy-app.yml',
-        'argocd-apps/blackbox-exporter-app.yml',
-        'argocd-apps/postgres-exporter-app.yml',
       ],
       groupName: 'monitoring-stack-charts',
+    },
+    // Images DHI surchargées dans les values : même PR que leur chart quand les deux
+    // mises à jour sont disponibles en même temps (le groupe ne l'impose pas)
+    {
+      description: 'blackbox-exporter - image DHI et chart ensemble',
+      matchFileNames: [
+        'helm/blackbox-exporter/**',
+        'argocd-apps/blackbox-exporter-app.yml',
+      ],
+      groupName: 'blackbox-exporter',
+    },
+    {
+      description: 'postgres-exporter - image DHI et chart ensemble',
+      matchFileNames: [
+        'helm/postgres-exporter/**',
+        'argocd-apps/postgres-exporter-app.yml',
+      ],
+      groupName: 'postgres-exporter',
+    },
+    {
+      description: 'reloader - image DHI et chart ensemble',
+      matchFileNames: [
+        'helm/reloader/**',
+        'argocd-apps/reloader-app.yml',
+      ],
+      groupName: 'reloader',
+    },
+    {
+      description: 'Images DHI surchargees - pas d automerge minor (ne pas depasser la mineure du chart sans test)',
+      matchPackageNames: [
+        'dhi.io/blackbox-exporter',
+        'dhi.io/postgres-exporter',
+        'dhi.io/stakater-reloader',
+      ],
+      matchUpdateTypes: [
+        'minor',
+      ],
+      automerge: false,
     },
     {
       description: 'Valhafin images privees - pas d automerge',
@@ -304,6 +338,24 @@
       labels: [
         'renovate',
         'review-needed',
+      ],
+    },
+    // Doit rester après les autres règles pour remplacer leurs créneaux
+    {
+      description: 'dhi.io et ghcr.io sans date de publication - PR et automerge le week-end seulement',
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'dhi.io/**',
+        'ghcr.io/**',
+      ],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+      schedule: [
+        'every weekend',
+      ],
+      automergeSchedule: [
+        'every weekend',
       ],
     },
   ],

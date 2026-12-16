@@ -6,6 +6,11 @@
 # Reloader surveille les ConfigMaps/Secrets et redémarre (rolling update) les
 # Deployments/StatefulSets/DaemonSets qui les utilisent quand leur contenu change.
 
+# Image Docker Hardened Images (clé racine du chart, hors de `reloader:`)
+image:
+  repository: dhi.io/stakater-reloader
+  tag: "1.4.25-debian13"
+
 reloader:
   # Surveille tous les workloads sans annotation individuelle.
   # Pour exclure un workload : annotation reloader.stakater.com/auto: "false"

@@ -16,6 +16,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: system-upgrade-controller
+      annotations:
+        # La ConfigMap est lue par envFrom : redémarrer le pod quand elle change
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       affinity:
         nodeAffinity:

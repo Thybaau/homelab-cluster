@@ -1,4 +1,10 @@
 ---
+# Image Docker Hardened Images (UID 65532 par défaut, surchargé par runAsUser)
+image:
+  registry: dhi.io
+  repository: postgres-exporter
+  tag: "0.21.1-debian13"
+
 # Configuration de la connexion PostgreSQL
 config:
   datasource:
