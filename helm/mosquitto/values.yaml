@@ -4,10 +4,17 @@
 
 namespace: home-assistant
 
+# Docker Hardened Images (UID natif 65532 ; runAsUser 1883 conservé dans le
+# Deployment : propriétaire des données du PVC)
 image:
-  repository: eclipse-mosquitto
-  tag: 2.0.23
+  repository: dhi.io/eclipse-mosquitto
+  tag: 2.1.4-debian13
   pullPolicy: IfNotPresent
+
+# Init container (copie du fichier passwd) : l'image Mosquitto DHI n'a pas de shell
+initImage:
+  repository: dhi.io/busybox
+  tag: 1.37.0-debian13
 
 # Persistance (messages retained, état des abonnements)
 persistence:

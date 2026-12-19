@@ -33,8 +33,9 @@ spec:
       initContainers:
         # Mosquitto exige que passwd appartienne à son utilisateur (droits 0700) :
         # un Secret monté appartient à root, on le copie donc dans un emptyDir.
+        # Image busybox séparée : l'image Mosquitto DHI n'a pas de shell.
         - name: init-passwd
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.initImage.repository }}:{{ .Values.initImage.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             - sh
