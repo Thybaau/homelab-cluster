@@ -1,8 +1,12 @@
 # Configuration Loki — mode Monolithic pour homelab k3s
-# Chart communautaire : https://grafana-community.github.io/helm-charts (version épinglée dans argocd-apps/loki-app.yml)
+# Chart Docker Hardened Images dhi.io/loki-chart (version épinglée dans argocd-apps/loki-app.yml)
 # stockage filesystem, rétention 7 jours
 
 deploymentMode: Monolithic
+
+# Le chart DHI se nomme loki-chart : sans cette ligne, les ressources deviennent loki-loki-chart,
+# ce qui créerait un nouveau StatefulSet et un volume vide.
+nameOverride: loki
 
 loki:
   auth_enabled: false
@@ -28,6 +32,15 @@ loki:
 # Mode Monolithic — un seul replica
 singleBinary:
   replicas: 1
+  # Le chart DHI impose l'UID 65532 ; le volume existant appartient à 10001 (non-root conservé)
+  podSecurityContext:
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    fsGroupChangePolicy: OnRootMismatch
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
   resources:
     requests:
       cpu: 100m

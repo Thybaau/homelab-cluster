@@ -187,24 +187,6 @@
       ],
       minimumReleaseAge: '14 days',
     },
-    {
-      description: 'Groupe les updates monitoring ensemble',
-      matchFileNames: [
-        'helm/prometheus-stack/**',
-        'helm/loki/**',
-        'helm/alloy/**',
-      ],
-      groupName: 'monitoring-stack',
-    },
-    {
-      description: 'Groupe les charts monitoring upstream (ArgoCD apps)',
-      matchFileNames: [
-        'argocd-apps/prometheus-stack-app.yml',
-        'argocd-apps/loki-app.yml',
-        'argocd-apps/alloy-app.yml',
-      ],
-      groupName: 'monitoring-stack-charts',
-    },
     // Images DHI surchargées dans les values : même PR que leur chart quand les deux
     // mises à jour sont disponibles en même temps (le groupe ne l'impose pas)
     {

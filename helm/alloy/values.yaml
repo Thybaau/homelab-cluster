@@ -1,3 +1,14 @@
+# Le chart DHI se nomme alloy-chart : sans cette ligne, les ressources deviennent alloy-alloy-chart
+nameOverride: alloy
+
+# Le chart DHI impose l'UID 473 ; Alloy doit rester root pour lire /var/log/pods (hostPath)
+global:
+  podSecurityContext:
+    runAsNonRoot: false
+    runAsUser: 0
+    runAsGroup: 0
+    fsGroup: 0
+
 alloy:
   configMap:
     content: |-

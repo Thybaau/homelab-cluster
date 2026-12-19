@@ -14,9 +14,10 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://grafana-community.github.io/helm-charts
-      targetRevision: "22.0.1"
-      chart: loki
+    # Chart Docker Hardened Images (registre OCI authentifié : voir helm/argocd-config/templates/dhi-repo-sealedsecret.yaml)
+    - repoURL: dhi.io
+      targetRevision: "21.6.7"
+      chart: loki-chart
       helm:
         valueFiles:
           - $values/helm/loki/values.yaml

@@ -1,2 +1,40 @@
 # Values for prometheus-stack wrapper chart
 # This chart deploys the SealedSecret for Grafana admin password
+
+# Surcharges du chart Docker Hardened Images kube-prometheus-stack-chart.
+# Ce fichier est aussi passé au chart par argocd-apps/prometheus-stack-app.yml.
+# Les images (épinglées par digest) viennent du chart : ne pas les surcharger ici.
+
+# Le chart DHI se nomme kube-prometheus-stack-chart : sans cette ligne, le label `app` de
+# l'operator change et le sélecteur (immuable) de son Deployment fait échouer la synchronisation.
+nameOverride: kube-prometheus-stack
+
+# Le chart DHI impose l'UID 65532. Les volumes existants appartiennent à d'autres UID :
+# on les conserve (tous non-root), sans changer leur propriétaire.
+prometheus:
+  prometheusSpec:
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 2000
+      fsGroup: 2000
+
+alertmanager:
+  alertmanagerSpec:
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 2000
+      fsGroup: 2000
+
+grafana:
+  securityContext:
+    runAsUser: 472
+    runAsGroup: 472
+    fsGroup: 472
+  # fsGroup suffit : l'init-container qui changeait le propriétaire en root n'est plus utile
+  initChownData:
+    enabled: false
+
+prometheus-node-exporter:
+  image:
+    # Le chart parent force true, ce qui ajouterait "-distroless" au tag
+    distroless: false

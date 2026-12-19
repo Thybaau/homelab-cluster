@@ -14,9 +14,10 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://grafana.github.io/helm-charts
-      targetRevision: "1.16.1"
-      chart: alloy
+    # Chart Docker Hardened Images (registre OCI authentifié : voir helm/argocd-config/templates/dhi-repo-sealedsecret.yaml)
+    - repoURL: dhi.io
+      targetRevision: "1.17.0"
+      chart: alloy-chart
       helm:
         valueFiles:
           - $values/helm/alloy/values.yaml
