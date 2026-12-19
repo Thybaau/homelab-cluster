@@ -92,9 +92,14 @@ Les hooks pre-commit suivent les mêmes délais : patch automergé après 3 jour
 
 Pour éviter une avalanche de PRs individuelles, Renovate regroupe certaines mises à jour :
 
-- **`monitoring-stack`** : prometheus-stack, loki, alloy, blackbox-exporter, postgres-exporter (values)
+- **`monitoring-stack`** : prometheus-stack, loki, alloy (values)
 - **`monitoring-stack-charts`** : les mêmes composants côté charts upstream (ArgoCD apps)
+- **`blackbox-exporter`, `postgres-exporter`, `reloader`** : un groupe chacun, values et Application ensemble (images DHI) ; mineures d'image non automergées
 - **`cli-tools`** : kubectl, helm, helmfile
+
+#### Images `dhi.io` et `ghcr.io`
+
+Ces registres ne donnent pas de date de publication : une règle dédiée (la dernière de `packageRules`) ne l'exige plus et limite PR et automerge au week-end, sans délai de 3 ou 7 jours. Détails : [docker-hardened-images.md](docker-hardened-images.md).
 
 #### Limites de débit
 

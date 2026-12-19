@@ -4,10 +4,84 @@ Migration progressive des images du cluster vers [Docker Hardened Images](https:
 
 ## État
 
-| Image | Statut |
-|---|---|
-| `dhi.io/cloudflared` | Migrée |
-| Autres images | Inchangées |
+Au 2026-12-18. Inventaire complet : `_bmad-output/specs/spec-dhi-migration/image-inventory.md`.
+
+| Image | Tag | Fichier | Migrée le |
+|---|---|---|---|
+| `dhi.io/cloudflared` | `2026.11.2` | `helm/cloudflare/values.yaml` | 2026-12-03 |
+| `dhi.io/blackbox-exporter` | `0.30.0-debian13` | `helm/blackbox-exporter/values.yaml` | 2026-12-16 |
+| `dhi.io/postgres-exporter` | `0.21.1-debian13` | `helm/postgres-exporter/values.yaml` | 2026-12-16 |
+| `dhi.io/stakater-reloader` | `1.4.25-debian13` | `helm/reloader/values.yaml` (clé racine `image`) | 2026-12-16 |
+| `dhi.io/kubectl` | `1.37.4-debian13` | `helm/system-upgrade-controller/values.yaml` (`kubectlImage`, cordon des Jobs d'upgrade K3s) | 2026-12-16 |
+
+Autres images : inchangées. Les `runAsUser` existants sont conservés (ces images n'ont aucun volume ; l'UID natif DHI est 65532).
+
+Vérifications du lot 2 : tirage sur les deux nœuds, Applications `Synced/Healthy`, sondes blackbox et `pg_up` à 1, `cordon --dry-run=server` réussi avec `dhi.io/kubectl`.
+
+### Lot 3 : pile d'observabilité, par charts Helm DHI (déployé le 2026-12-19)
+
+Depuis le 2026-12-19, trois charts viennent de `dhi.io` (dépôt OCI) et non plus de leur dépôt upstream. Le chart embarque et épingle (par digest) ses images : plus aucune surcharge d'image dans les values. Cela remplace la ligne « Autres images : inchangées » pour la pile `monitoring`.
+
+| Chart DHI | Version | Remplace | Application | Images embarquées |
+|---|---|---|---|---|
+| `kube-prometheus-stack-chart` | `93.11.1` | `kube-prometheus-stack` 96.2.2 | `argocd-apps/prometheus-stack-app.yml` | Prometheus, Alertmanager, Prometheus Operator 0.96.0 et son config-reloader, kube-webhook-certgen, Grafana 13.4.0 et son sidecar, kube-state-metrics, node-exporter |
+| `loki-chart` | `21.6.7` | `loki` 22.0.1 | `argocd-apps/loki-app.yml` | Loki, sidecar k8s |
+| `alloy-chart` | `1.17.0` | `alloy` 1.16.1 | `argocd-apps/alloy-app.yml` | Alloy, config-reloader |
+
+Seule image du namespace `monitoring` hors DHI : `deziss/du_exporter` (pas d'équivalent).
+
+Ce qu'il faut savoir :
+
+- **Noms :** le nom de chart se termine par `-chart`, ce qui renomme ressources, labels et sélecteurs (le sélecteur d'un Deployment est immuable). Chaque `values.yaml` pose donc `nameOverride` (`kube-prometheus-stack`, `loki`, `alloy`) : noms, sélecteurs et volumes sont identiques à avant (comparaison de `helm template`).
+- **UID :** les charts DHI imposent 65532 ; les UID des volumes existants sont conservés par surcharge (Grafana 472, Loki 10001, Prometheus et Alertmanager 1000/2000). Alloy reste root (lecture de `/var/log/pods`). node-exporter : `image.distroless: false` (le chart parent force la variante distroless).
+- **Dépôt OCI dans ArgoCD :** le secret `dhi-registry-repo` (SealedSecret dans `helm/argocd-config/templates/dhi-repo-sealedsecret.yaml`, type `helm`, `enableOCI`) donne à ArgoCD l'accès à `dhi.io`. Il est distinct de `registries.yaml`, qui ne sert qu'aux nœuds. Un seul secret couvre tous les charts `dhi.io`.
+- **Renovate :** il suit les trois charts comme des dépendances `dhi.io/<chart>` (vérifié au Dependency Dashboard). Les groupes `monitoring-stack*` ont été supprimés : un chart = une dépendance. Deux avertissements `releaseTimestamp` apparaissent dans « Repository Problems » : voulus, liés à `timestamp-optional`.
+- **Versions :** le chart DHI de la pile est plus ancien que l'upstream (93.11.1 contre 96.x) ; la différence est absorbée sans changement de CRD.
+- **Vérifié après déploiement :** 23 Applications `Synced/Healthy`, mêmes 4 PVC et données conservées, 32/32 cibles Prometheus `up`, Alertmanager configuré, Grafana avec ses sources et dashboards, logs des deux nœuds dans Loki. Non testé : envoi d'une alerte vers Discord.
+
+## Reste à migrer (analyse du 2026-12-19)
+
+Principe : privilégier le chart DHI quand il existe. Les charts ci-dessous ont été tirés puis rendus avec nos values et comparés au rendu upstream (noms, sélecteurs, images, UID, CRD). Aucune image n'a été tirée ni démarrée pour cette analyse. Un chart introuvable sous le nom `<nom>-chart` n'est pas prouvé absent du catalogue : seuls ces noms ont été essayés.
+
+### Par chart DHI
+
+| Chart DHI | Version DHI (upstream actuel) | Remplace | Écarts de rendu avec `nameOverride` | Risque |
+|---|---|---|---|---|
+| `sealed-secrets-chart` | 2.22.0 (2.22.0) | Application `sealed-secrets` | Image `sealed-secrets-controller:0.41.2-debian13` ; `fsGroup` 65534 → 65532 ; CRD identique. `nameOverride: sealed-secrets` garde le nom du contrôleur (`kubeseal --controller-name=sealed-secrets` inchangé). Les clés sont des Secrets hors chart. | Faible. Sauvegarder les clés avant (`scripts/backup-sealed-secrets-keys.sh`) |
+| `stakater-reloader-chart` | 2.2.21 (2.2.21) | Application `reloader` | UID 65534 → 65532 (+ `runAsGroup`), sans données. `nameOverride: reloader`. Retirer la surcharge `image:` de `helm/reloader/values.yaml` | Très faible |
+| `argocd-chart` | 10.20.12 (10.20.12) | `argo/argo-cd` du `helmfile.yaml` (pas une Application) | Noms et 6 NetworkPolicies identiques. Images `argocd` 3.6.7, `dex` 2.46.1, `redis` 8.12.2 `-compat` (8.6.4-alpine avant) ; Redis en UID 65532 avec un `emptyDir` pour ses logs. Inclut dex : plus de migration de dex à part. | Moyen : voir ci-dessous |
+| `kured-chart` | 6.1.0 (6.1.0) | Application `kured` | Conteneur nommé `kured-chart`. Plus de `privileged` : UID 65532, capability `KILL`, `hostPID`, `--reboot-method=signal` au lieu de `nsenter`. Gain de sécurité important. | Moyen : la méthode `signal` est à valider par un vrai reboot (capability `KILL` pour un non-root, systemd des nœuds) |
+| `blackbox-exporter-chart` | 11.26.2 (12.1.1) | Application `blackbox-exporter` | Chart DHI plus ancien d'une majeure ; perd `automountServiceAccountToken: false` ; image déjà en DHI. `nameOverride: prometheus-blackbox-exporter` | Faible, mais gain nul : à laisser tel quel |
+
+ArgoCD : il est installé par Helmfile sur le master (rôle Ansible `gitops_tools`), pas géré par une Application. La bascule demande donc : `helm registry login dhi.io` dans le rôle (jeton déjà fourni à Ansible), `chart: oci://dhi.io/argocd-chart` dans le `helmfile.yaml`, et de vérifier que Renovate suit un chart OCI dans Helmfile. La mise à jour redémarre ArgoCD (interface indisponible quelques minutes, applications intactes) ; retour arrière par `helm rollback` depuis le master.
+
+### Sans chart DHI : changement d'image seul
+
+Aucun chart DHI trouvé pour ces services (noms essayés : `metallb`, `metallb-controller`, `postgres-exporter`, `prometheus-postgres-exporter`, `postgresql`, `mosquitto`, `eclipse-mosquitto`, `zigbee2mqtt`, `adguard-home`, `home-assistant`). `homepage-chart` existe mais embarque Homepage 1.13.2 (nous sommes en 2.2.0) et ne remplace pas notre chart local (SealedSecrets, NetworkPolicies, ConfigMaps) : on migre l'image seule.
+
+| Service | Image DHI | Classe | Point d'attention |
+|---|---|---|---|
+| Homepage + init busybox | `homepage:2.10.0`, `busybox:1.37.0` | B | UID 65532 : garder 1000, tester l'écriture dans `/app/config` |
+| Mosquitto + init | `eclipse-mosquitto:2.1.4`, `busybox` | B | 2.0 → 2.1 ; init séparé (pas de shell) ; `subPath` à tester |
+| PostgreSQL (Valhafin) | `postgres:15.20-alpine` | B | UID 999 conservé, `PGDATA` explicite, `pg_dump` avant |
+| Init HACS, AdGuard, CronJob cleanup k3s | `busybox:1.37.0` | B | `runAsUser: 0` ; épingler le tag `alpine` d'AdGuard |
+| MetalLB (controller, speaker, frr-k8s, FRR) | `metallb-*`, `frr` | C | Speaker en root ; variante `-compat` pour frr-k8s ; touche le réseau du cluster |
+| Home Assistant, AdGuard, Zigbee2MQTT, yq, du_exporter, SUC, k3s-upgrade, Valhafin | — | D | Conservées (voir `image-inventory.md`) |
+
+### Ordre proposé
+
+1. **sealed-secrets et reloader** par chart : sans données, rendu quasi identique.
+2. **ArgoCD par chart** (avec Redis et dex) : un seul changement Helmfile/Ansible.
+3. **kured par chart**, après un test de reboot contrôlé.
+4. Images seules : Homepage, Mosquitto, PostgreSQL, puis MetalLB en dernier.
+
+## Renovate et DHI
+
+- **Tag :** épingler la forme complète avec le suffixe de base (`0.30.0-debian13`). Renovate ne proposera que ce suffixe : `-debian14` sera à faire à la main.
+- **Blocage corrigé (2026-12-16) :** `dhi.io` et `ghcr.io` ne donnent pas de date de publication, donc `minimumReleaseAge` mettait les versions en « pending » sans jamais créer de PR (`cloudflared` 2026.12.0, `homepage` resté en v2.2.0). La dernière règle de `renovate.json5` accepte l'absence de date (`timestamp-optional`) et limite PR et automerge au week-end. Plus de délai de 3 ou 7 jours pour ces images.
+- **Image + chart :** blackbox-exporter, postgres-exporter et reloader ont chacun un groupe Renovate (values + Application) : une seule PR si les deux mises à jour sont disponibles ensemble, sans garantie sinon. Leurs mineures ne sont pas automergées.
+- **Limite :** les images en values inline (`prometheus-stack-app.yml`, `adguard-home-app.yml`, `helmfile.yaml`) ne sont pas vues par Renovate.
+- **À vérifier :** PR `cloudflared` 2026.12.0 et `homepage` le week-end des 19-20 décembre.
 
 ## Authentification
 
