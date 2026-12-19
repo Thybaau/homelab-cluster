@@ -11,7 +11,7 @@ app:
 
   image:
     repository: dhi.io/cloudflared
-    tag: "2026.11.2"
+    tag: "2026.12.2"
     pullPolicy: IfNotPresent
 
   resources:
