@@ -42,6 +42,13 @@ Ce qu'il faut savoir :
 - **Versions :** le chart DHI de la pile est plus ancien que l'upstream (93.11.1 contre 96.x) ; la différence est absorbée sans changement de CRD.
 - **Vérifié après déploiement :** 23 Applications `Synced/Healthy`, mêmes 4 PVC et données conservées, 32/32 cibles Prometheus `up`, Alertmanager configuré, Grafana avec ses sources et dashboards, logs des deux nœuds dans Loki. Non testé : envoi d'une alerte vers Discord.
 
+### Lot 4 : Sealed Secrets, Reloader et Homepage (déployé le 2026-12-19)
+
+- **Sealed Secrets** (`sealed-secrets-chart` 2.22.0) : pod `Running`, 18 SealedSecrets déchiffrés, `kubeseal` inchangé ; clés sauvegardées avant (10).
+- **Reloader** (`stakater-reloader-chart` 2.2.21) : même Deployment et même sélecteur grâce à `nameOverride`, contrôleurs ConfigMaps/Secrets démarrés.
+- **Homepage** (`homepage:2.10.0-debian13`) : testée avant poussée avec un pod temporaire (UID 1000, racine en lecture seule), puis après déploiement : page, fond d'écran et sondes blackbox OK, vérifiée à l'œil le 2026-12-19.
+- ArgoCD a pris le commit en environ 5 minutes (sondage de 3 minutes).
+
 ## Reste à migrer (analyse du 2026-12-19)
 
 Principe : privilégier le chart DHI quand il existe. Les charts ci-dessous ont été tirés puis rendus avec nos values et comparés au rendu upstream (noms, sélecteurs, images, UID, CRD). Aucune image n'a été tirée ni démarrée pour cette analyse. Un chart introuvable sous le nom `<nom>-chart` n'est pas prouvé absent du catalogue : seuls ces noms ont été essayés.
