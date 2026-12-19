@@ -42,8 +42,9 @@ plans:
 cleanup:
   # Cron schedule: une fois par semaine le dimanche à 4h
   schedule: "0 4 * * 0"
-  # Image légère avec nsenter disponible
-  image: busybox:1.38
+  # Image légère (Docker Hardened Images) : sh, readlink, xargs, basename.
+  # Le CronJob tourne en root (runAsUser: 0) pour supprimer dans le hostPath.
+  image: dhi.io/busybox:1.37.0-debian13
   # Liste des nœuds à nettoyer
   nodes:
     - k3s-master

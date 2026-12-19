@@ -28,6 +28,13 @@ spec:
         env:
           TZ: "Europe/Paris"
 
+        # Init container du chart (image `alpine` sans tag en dur dans le chart) :
+        # remplacé par busybox Docker Hardened Images, épinglé. Image en values
+        # inline : Renovate ne la suit pas.
+        initContainers:
+          copy-default-config:
+            image: dhi.io/busybox:1.37.0-debian13
+
         # Configuration DNS rewrites
         config: |
           dns:

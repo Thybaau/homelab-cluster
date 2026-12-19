@@ -56,7 +56,11 @@ configuration:
 # Le volume de persistance est nommé d'après le fullname du chart (= "home-assistant")
 initContainers:
   - name: install-hacs
-    image: busybox:1.38.0
+    # Docker Hardened Images : UID natif 65532, root conservé comme avant
+    # (écriture dans /config, propriété de root)
+    image: dhi.io/busybox:1.37.0-debian13
+    securityContext:
+      runAsUser: 0
     command:
       - sh
       - -c

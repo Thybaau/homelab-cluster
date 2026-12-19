@@ -14,6 +14,7 @@ Au 2026-12-18. Inventaire complet : `_bmad-output/specs/spec-dhi-migration/image
 | `dhi.io/stakater-reloader` | `1.4.25-debian13` | `helm/reloader/values.yaml` (clé racine `image`) | 2026-12-16 |
 | `dhi.io/stakater-reloader-chart` (chart, remplace la surcharge d'image ci-dessus) | `2.2.21` | `argocd-apps/reloader-app.yml`, `helm/reloader/values.yaml` (`nameOverride`) | 2026-12-19 |
 | `dhi.io/homepage` | `2.10.0-debian13` | `helm/homepage/values.yaml` (`app.image`, `runAsUser: 1000` conservé) | 2026-12-19 |
+| `dhi.io/busybox` | `1.37.0-debian13` | `helm/homepage` (`app.initImage`), `helm/home-assistant/values.yaml` (init HACS), `helm/system-upgrade-controller/values.yaml` (`cleanup.image`), `argocd-apps/adguard-home-app.yml` (init du chart) | 2026-12-19 |
 | `dhi.io/kubectl` | `1.37.4-debian13` | `helm/system-upgrade-controller/values.yaml` (`kubectlImage`, cordon des Jobs d'upgrade K3s) | 2026-12-16 |
 | `dhi.io/sealed-secrets-chart` (chart, avec l'image `sealed-secrets-controller:0.41.2-debian13`) | `2.22.0` | `argocd-apps/sealed-secrets-app.yml`, `helm/sealed-secrets/values.yaml` (`nameOverride`) | 2026-12-19 |
 
@@ -73,10 +74,10 @@ Aucun chart DHI trouvé pour ces services (noms essayés : `metallb`, `metallb-c
 
 | Service | Image DHI | Classe | Point d'attention |
 |---|---|---|---|
-| Homepage (**migrée le 2026-12-19**) + init busybox | `homepage:2.10.0-debian13` ; init `busybox:1.37.0` à faire | B | Même version qu'avant. Testé avec un pod temporaire (UID 1000, racine en lecture seule) : page, fond d'écran et API répondent. L'init busybox reste à migrer. |
+| Homepage (**migrée le 2026-12-19**) + init busybox | `homepage:2.10.0-debian13` ; init `busybox:1.37.0-debian13` (**migré le 2026-12-19**) | B | Même version qu'avant. Testé avec un pod temporaire (UID 1000, racine en lecture seule) : page, fond d'écran et API répondent. L'init busybox reste à migrer. |
 | Mosquitto + init | `eclipse-mosquitto:2.1.4`, `busybox` | B | 2.0 → 2.1 ; init séparé (pas de shell) ; `subPath` à tester |
 | PostgreSQL (Valhafin) | `postgres:15.20-alpine` | B | UID 999 conservé, `PGDATA` explicite, `pg_dump` avant |
-| Init HACS, AdGuard, CronJob cleanup k3s | `busybox:1.37.0` | B | `runAsUser: 0` ; épingler le tag `alpine` d'AdGuard |
+| Init HACS, init AdGuard, CronJob cleanup k3s (**migrés le 2026-12-19**) | `busybox:1.37.0-debian13` | B | HACS : `runAsUser: 0` ajouté. AdGuard : surcharge de l'`alpine` codé en dur dans le chart (values inline : Renovate ne la suit pas). Testés avec des pods temporaires : `[[ ]]`, `readlink`, `xargs`, `basename`, `wget` HTTPS, `unzip`, `mv`, `cp`. |
 | MetalLB (controller, speaker, frr-k8s, FRR) | `metallb-*`, `frr` | C | Speaker en root ; variante `-compat` pour frr-k8s ; touche le réseau du cluster |
 | Home Assistant, AdGuard, Zigbee2MQTT, yq, du_exporter, SUC, k3s-upgrade, Valhafin | — | D | Conservées (voir `image-inventory.md`) |
 
@@ -85,7 +86,7 @@ Aucun chart DHI trouvé pour ces services (noms essayés : `metallb`, `metallb-c
 1. **sealed-secrets et reloader** par chart (faits le 2026-12-19) : sans données, rendu quasi identique.
 2. **ArgoCD par chart** (avec Redis et dex) : un seul changement Helmfile/Ansible.
 3. **kured par chart**, après un test de reboot contrôlé.
-4. Images seules : Homepage (fait le 2026-12-19), inits busybox, Mosquitto, PostgreSQL, puis MetalLB en dernier.
+4. Images seules : Homepage et inits busybox (faits le 2026-12-19), Mosquitto, PostgreSQL, puis MetalLB en dernier.
 
 ## Renovate et DHI
 

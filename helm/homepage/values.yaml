@@ -17,6 +17,11 @@ app:
     tag: "2.10.0-debian13"
     pullPolicy: IfNotPresent
 
+  # Image de l'initContainer (copie de la configuration), Docker Hardened Images
+  initImage:
+    repository: dhi.io/busybox
+    tag: "1.37.0-debian13"
+
   # Ressources allouées au pod
   resources:
     requests:
