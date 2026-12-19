@@ -12,8 +12,9 @@ app:
 
   # Configuration de l'image Docker
   image:
-    repository: ghcr.io/gethomepage/homepage
-    tag: "v2.10.0"
+    # Docker Hardened Images (UID natif 65532 ; runAsUser 1000 conservé ci-dessous)
+    repository: dhi.io/homepage
+    tag: "2.10.0-debian13"
     pullPolicy: IfNotPresent
 
   # Ressources allouées au pod

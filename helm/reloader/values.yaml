@@ -1,15 +1,16 @@
 ---
-# Values pour le chart upstream stakater/reloader (2.2.19)
+# Values pour le chart Docker Hardened Images dhi.io/stakater-reloader-chart (2.2.21)
 # Référencé via le pattern multi-source ArgoCD
 # Docs: https://github.com/stakater/Reloader
 #
 # Reloader surveille les ConfigMaps/Secrets et redémarre (rolling update) les
 # Deployments/StatefulSets/DaemonSets qui les utilisent quand leur contenu change.
 
-# Image Docker Hardened Images (clé racine du chart, hors de `reloader:`)
-image:
-  repository: dhi.io/stakater-reloader
-  tag: "1.4.25-debian13"
+# Le chart DHI s'appelle `stakater-reloader-chart` : sans surcharge, les ressources
+# deviendraient `reloader-stakater-reloader-chart` (noms, labels et sélecteurs du
+# Deployment, immuable). `nameOverride` garde les noms du chart upstream `reloader`.
+# L'image est embarquée par le chart (épinglée par digest) : aucune surcharge ici.
+nameOverride: reloader
 
 reloader:
   # Surveille tous les workloads sans annotation individuelle.

@@ -207,19 +207,10 @@
       groupName: 'postgres-exporter',
     },
     {
-      description: 'reloader - image DHI et chart ensemble',
-      matchFileNames: [
-        'helm/reloader/**',
-        'argocd-apps/reloader-app.yml',
-      ],
-      groupName: 'reloader',
-    },
-    {
       description: 'Images DHI surchargees - pas d automerge minor (ne pas depasser la mineure du chart sans test)',
       matchPackageNames: [
         'dhi.io/blackbox-exporter',
         'dhi.io/postgres-exporter',
-        'dhi.io/stakater-reloader',
       ],
       matchUpdateTypes: [
         'minor',

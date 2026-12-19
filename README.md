@@ -95,7 +95,7 @@ Ce projet gère l'intégralité du cycle de vie d'un cluster Kubernetes k3s :
 | [AdGuard Home](docs/adguard-home/) | `networking` | 5 | Chart gabe565 v0.3.25 | DNS local + ad-blocking |
 | [Home Assistant](docs/home-assistant/) | `home-assistant` | 5 | Chart pajikos v0.3.66 | Domotique et automation |
 | ArgoCD config | `argocd` | 0 | Chart local | SealedSecret des notifications ArgoCD |
-| Reloader | `reloader` | 0 | Chart stakater | Redémarre les workloads quand un Secret ou ConfigMap change |
+| Reloader | `reloader` | 0 | Chart DHI (`stakater-reloader-chart`) | Redémarre les workloads quand un Secret ou ConfigMap change |
 | [Hermes Dashboard](docs/hermes-dashboard/) | `hermes` | 1 | Chart local | Expose le dashboard de la VM JAROD |
 | [JAROD RBAC](docs/jarod-rbac/) | `kube-system` | 1 | Chart local | ServiceAccount et droits de l'agent JAROD |
 | disk-usage-exporter | `monitoring` | 4 | Chart local | Taille des répertoires sur les nœuds |
@@ -148,7 +148,7 @@ Ce projet gère l'intégralité du cycle de vie d'un cluster Kubernetes k3s :
 │   ├── hermes-dashboard/       # Service et ingress vers la VM JAROD
 │   ├── jarod-rbac/             # ServiceAccount, ClusterRole, token
 │   ├── mosquitto/              # Broker MQTT
-│   ├── reloader/               # Values du chart stakater
+│   ├── reloader/               # Values du chart DHI stakater-reloader-chart
 │   ├── zigbee2mqtt/            # Values du chart officiel
 │   ├── blackbox-exporter/      # Probes HTTP (valhafin, homepage)
 │   ├── cloudflare/             # Cloudflared tunnel

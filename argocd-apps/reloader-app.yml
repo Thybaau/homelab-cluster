@@ -14,9 +14,9 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://stakater.github.io/stakater-charts
+    - repoURL: dhi.io
       targetRevision: "2.2.21"
-      chart: reloader
+      chart: stakater-reloader-chart
       helm:
         valueFiles:
           - $values/helm/reloader/values.yaml
