@@ -13,6 +13,7 @@ Au 2026-12-18. Inventaire complet : `_bmad-output/specs/spec-dhi-migration/image
 | `dhi.io/postgres-exporter` | `0.21.1-debian13` | `helm/postgres-exporter/values.yaml` | 2026-12-16 |
 | `dhi.io/stakater-reloader` | `1.4.25-debian13` | `helm/reloader/values.yaml` (clé racine `image`) | 2026-12-16 |
 | `dhi.io/kubectl` | `1.37.4-debian13` | `helm/system-upgrade-controller/values.yaml` (`kubectlImage`, cordon des Jobs d'upgrade K3s) | 2026-12-16 |
+| `dhi.io/sealed-secrets-chart` (chart, avec l'image `sealed-secrets-controller:0.41.2-debian13`) | `2.22.0` | `argocd-apps/sealed-secrets-app.yml`, `helm/sealed-secrets/values.yaml` (`nameOverride`) | 2026-12-19 |
 
 Autres images : inchangées. Les `runAsUser` existants sont conservés (ces images n'ont aucun volume ; l'UID natif DHI est 65532).
 
@@ -47,13 +48,15 @@ Principe : privilégier le chart DHI quand il existe. Les charts ci-dessous ont 
 
 | Chart DHI | Version DHI (upstream actuel) | Remplace | Écarts de rendu avec `nameOverride` | Risque |
 |---|---|---|---|---|
-| `sealed-secrets-chart` | 2.22.0 (2.22.0) | Application `sealed-secrets` | Image `sealed-secrets-controller:0.41.2-debian13` ; `fsGroup` 65534 → 65532 ; CRD identique. `nameOverride: sealed-secrets` garde le nom du contrôleur (`kubeseal --controller-name=sealed-secrets` inchangé). Les clés sont des Secrets hors chart. | Faible. Sauvegarder les clés avant (`scripts/backup-sealed-secrets-keys.sh`) |
+| `sealed-secrets-chart` (**migré le 2026-12-19**) | 2.22.0 (2.22.0) | Application `sealed-secrets` | Image `sealed-secrets-controller:0.41.2-debian13` ; `fsGroup` 65534 → 65532 ; CRD identique. `nameOverride: sealed-secrets` garde le nom du contrôleur (`kubeseal --controller-name=sealed-secrets` inchangé). Les clés sont des Secrets hors chart. | Faible. Sauvegarder les clés avant (`scripts/backup-sealed-secrets-keys.sh`) |
 | `stakater-reloader-chart` | 2.2.21 (2.2.21) | Application `reloader` | UID 65534 → 65532 (+ `runAsGroup`), sans données. `nameOverride: reloader`. Retirer la surcharge `image:` de `helm/reloader/values.yaml` | Très faible |
 | `argocd-chart` | 10.20.12 (10.20.12) | `argo/argo-cd` du `helmfile.yaml` (pas une Application) | Noms et 6 NetworkPolicies identiques. Images `argocd` 3.6.7, `dex` 2.46.1, `redis` 8.12.2 `-compat` (8.6.4-alpine avant) ; Redis en UID 65532 avec un `emptyDir` pour ses logs. Inclut dex : plus de migration de dex à part. | Moyen : voir ci-dessous |
 | `kured-chart` | 6.1.0 (6.1.0) | Application `kured` | Conteneur nommé `kured-chart`. Plus de `privileged` : UID 65532, capability `KILL`, `hostPID`, `--reboot-method=signal` au lieu de `nsenter`. Gain de sécurité important. | Moyen : la méthode `signal` est à valider par un vrai reboot (capability `KILL` pour un non-root, systemd des nœuds) |
 | `blackbox-exporter-chart` | 11.26.2 (12.1.1) | Application `blackbox-exporter` | Chart DHI plus ancien d'une majeure ; perd `automountServiceAccountToken: false` ; image déjà en DHI. `nameOverride: prometheus-blackbox-exporter` | Faible, mais gain nul : à laisser tel quel |
 
 ArgoCD : il est installé par Helmfile sur le master (rôle Ansible `gitops_tools`), pas géré par une Application. La bascule demande donc : `helm registry login dhi.io` dans le rôle (jeton déjà fourni à Ansible), `chart: oci://dhi.io/argocd-chart` dans le `helmfile.yaml`, et de vérifier que Renovate suit un chart OCI dans Helmfile. La mise à jour redémarre ArgoCD (interface indisponible quelques minutes, applications intactes) ; retour arrière par `helm rollback` depuis le master.
+
+**Reconstruction du cluster (dépendance circulaire) :** le secret `dhi-registry-repo` est un SealedSecret, et le chart de Sealed Secrets vient désormais de `dhi.io`. Sur un cluster neuf, sans contrôleur, le secret n'est pas déchiffré, ArgoCD ne peut pas tirer le chart et le contrôleur ne s'installe jamais. Étape manuelle à prévoir : installer d'abord Sealed Secrets depuis l'upstream (`https://bitnami.github.io/sealed-secrets`, chart `sealed-secrets` 2.22.0), ou créer une fois le secret de dépôt en clair ; ArgoCD reprend ensuite la main avec le chart DHI. Correctif durable possible : déclarer le dépôt `dhi.io` dans Helmfile/Ansible, comme ArgoCD (à voir avec la migration d'ArgoCD). Aucun risque en fonctionnement normal : le secret déchiffré existe déjà.
 
 ### Sans chart DHI : changement d'image seul
 
@@ -70,14 +73,14 @@ Aucun chart DHI trouvé pour ces services (noms essayés : `metallb`, `metallb-c
 
 ### Ordre proposé
 
-1. **sealed-secrets et reloader** par chart : sans données, rendu quasi identique.
+1. **sealed-secrets** (fait le 2026-12-19) **et reloader** par chart : sans données, rendu quasi identique.
 2. **ArgoCD par chart** (avec Redis et dex) : un seul changement Helmfile/Ansible.
 3. **kured par chart**, après un test de reboot contrôlé.
 4. Images seules : Homepage, Mosquitto, PostgreSQL, puis MetalLB en dernier.
 
 ## Renovate et DHI
 
-- **Tag :** épingler la forme complète avec le suffixe de base (`0.30.0-debian13`). Renovate ne proposera que ce suffixe : `-debian14` sera à faire à la main.
+- **Tag (images migrées seules, hors chart) :** épingler la forme complète avec le suffixe de base (`0.30.0-debian13`). Renovate ne proposera que ce suffixe : `-debian14` sera à faire à la main. Ne concerne pas les services migrés par chart DHI (pile `monitoring`, Sealed Secrets) : le chart choisit et épingle lui-même ses images (tag et digest), la base Debian suit donc la version du chart.
 - **Blocage corrigé (2026-12-16) :** `dhi.io` et `ghcr.io` ne donnent pas de date de publication, donc `minimumReleaseAge` mettait les versions en « pending » sans jamais créer de PR (`cloudflared` 2026.12.0, `homepage` resté en v2.2.0). La dernière règle de `renovate.json5` accepte l'absence de date (`timestamp-optional`) et limite PR et automerge au week-end. Plus de délai de 3 ou 7 jours pour ces images.
 - **Image + chart :** blackbox-exporter, postgres-exporter et reloader ont chacun un groupe Renovate (values + Application) : une seule PR si les deux mises à jour sont disponibles ensemble, sans garantie sinon. Leurs mineures ne sont pas automergées.
 - **Limite :** les images en values inline (`prometheus-stack-app.yml`, `adguard-home-app.yml`, `helmfile.yaml`) ne sont pas vues par Renovate.

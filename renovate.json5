@@ -176,6 +176,7 @@
       description: 'Composants sensibles - jamais d automerge, delai 14 jours',
       matchFileNames: [
         'helm/sealed-secrets/**',
+        'argocd-apps/sealed-secrets-app.yml',
         'helm/metallb/**',
         'helm/traefik-tls/**',
       ],

@@ -1,0 +1,11 @@
+---
+# Values pour le chart Docker Hardened Images dhi.io/sealed-secrets-chart (2.22.0)
+# Référencé via le pattern multi-source ArgoCD.
+#
+# Le chart DHI s'appelle `sealed-secrets-chart` : sans surcharge, les ressources
+# deviendraient `sealed-secrets-sealed-secrets-chart`, et `kubeseal` (qui cherche
+# le contrôleur `sealed-secrets` dans le namespace `sealed-secrets`) ne le trouverait plus.
+# `nameOverride` garde les noms, labels et sélecteurs d'avant (le sélecteur du
+# Deployment est immuable). Les clés de chiffrement sont des Secrets hors chart :
+# elles ne sont pas touchées.
+nameOverride: sealed-secrets
