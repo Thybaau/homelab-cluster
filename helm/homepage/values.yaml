@@ -14,7 +14,7 @@ app:
   image:
     # Docker Hardened Images (UID natif 65532 ; runAsUser 1000 conservé ci-dessous)
     repository: dhi.io/homepage
-    tag: "2.10.0-debian13"
+    tag: "2.11.0-debian13"
     pullPolicy: IfNotPresent
 
   # Image de l'initContainer (copie de la configuration), Docker Hardened Images
